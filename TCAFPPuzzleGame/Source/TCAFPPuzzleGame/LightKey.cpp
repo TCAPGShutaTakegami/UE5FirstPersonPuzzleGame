@@ -1,16 +1,14 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "LightKey.h"
 #include "Door1.h"
 #include "GameFramework/Character.h"
 #include "Components/SphereComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "UObject/ConstructorHelpers.h"
 
-// Sets default values
 ALightKey::ALightKey()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = false;
 
 	SphereComponent = CreateDefaultSubobject<USphereComponent>(TEXT("SphereComponent"));
@@ -21,6 +19,21 @@ ALightKey::ALightKey()
 	PointLightComponent = CreateDefaultSubobject<UPointLightComponent>(TEXT("PointLightComponent"));
 	PointLightComponent->SetupAttachment(RootComponent);
 
+	KeyMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("KeyMeshComponent"));
+	KeyMeshComponent->SetupAttachment(RootComponent);
+	KeyMeshComponent->SetRelativeScale3D(FVector(0.5f));
+	KeyMeshComponent->SetCollisionProfileName(TEXT("NoCollision"));
+	KeyMeshComponent->SetCastShadow(false);
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMeshAsset(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	if (SphereMeshAsset.Succeeded()) {
+		KeyMeshComponent->SetStaticMesh(SphereMeshAsset.Object);
+	}
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> DoorMaterialAsset(TEXT("/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"));
+	if (DoorMaterialAsset.Succeeded()) {
+		KeyMeshComponent->SetMaterial(0, DoorMaterialAsset.Object);
+	}
+
 	KeyLightColor = FLinearColor::Red;
 	KeyLightIntensity = 2.0f;
 
@@ -30,7 +43,6 @@ ALightKey::ALightKey()
 
 }
 
-// Called when the game starts or when spawned
 void ALightKey::BeginPlay()
 {
 	Super::BeginPlay();
@@ -63,7 +75,6 @@ void ALightKey::OnSphereOverlap(
 	}
 }
 
-// Called every frame
 void ALightKey::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);

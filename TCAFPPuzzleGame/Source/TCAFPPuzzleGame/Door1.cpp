@@ -1,15 +1,10 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "Door1.h"
 #include "Components/StaticMeshComponent.h"
 #include "Curves/CurveFloat.h"
 #include "UObject/ConstructorHelpers.h"
 
-// Sets default values
 ADoor1::ADoor1()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 
 	DoorMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DoorMesh"));
@@ -23,7 +18,6 @@ ADoor1::ADoor1()
 	SlideHeight = 300.f;
 }
 
-// Called when the game starts or when spawned
 void ADoor1::BeginPlay()
 {
 	Super::BeginPlay();
@@ -56,7 +50,8 @@ void ADoor1::UpdateSlideProgress(float value) {
 
 	SetActorLocation(NewLocation);
 }
-// Called every frame
+void ADoor1::OnSlideFinished() {
+}
 void ADoor1::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
