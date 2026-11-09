@@ -16,6 +16,10 @@ ADoor1::ADoor1()
 	}
 
 	SlideHeight = 300.f;
+	SlideDuration = 1.5f;
+	bIsSliding = false;
+	bIsOpen = false;
+	SlideElapsed = 0.f;
 }
 
 void ADoor1::BeginPlay()
@@ -36,12 +40,25 @@ void ADoor1::BeginPlay()
 	
 }
 void ADoor1::StartSlideUp() {
+	if (bIsSliding || bIsOpen) {
+		return;
+	}
+	bIsSliding = true;
+
 	if (SlideCurve) {
 		SlideTimeline.PlayFromStart();
 	}
 	else {
-		FVector TargetLoc = InitialLocation + FVector(0.0f, 0.0f, SlideHeight);
-		SetActorLocation(TargetLoc);
+		SlideElapsed = 0.f;
+	}
+}
+void ADoor1::TickFallbackSlide(float DeltaTime) {
+	SlideElapsed = FMath::Min(SlideElapsed + DeltaTime, SlideDuration);
+	const float Alpha = SlideElapsed / SlideDuration;
+	UpdateSlideProgress(FMath::InterpEaseInOut(0.f, 1.f, Alpha, 2.f));
+
+	if (Alpha >= 1.f) {
+		OnSlideFinished();
 	}
 }
 void ADoor1::UpdateSlideProgress(float value) {
@@ -51,10 +68,16 @@ void ADoor1::UpdateSlideProgress(float value) {
 	SetActorLocation(NewLocation);
 }
 void ADoor1::OnSlideFinished() {
+	bIsSliding = false;
+	bIsOpen = true;
+	OnDoorOpened.Broadcast(this);
 }
 void ADoor1::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	SlideTimeline.TickTimeline(DeltaTime);
-}
 
+	if (bIsSliding && !SlideCurve) {
+		TickFallbackSlide(DeltaTime);
+	}
+}

@@ -1,6 +1,8 @@
 #include "LightKey.h"
 #include "Door1.h"
+#include "TCAFPPuzzleGameCameraManager.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/PlayerController.h"
 #include "Components/SphereComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -40,6 +42,7 @@ ALightKey::ALightKey()
 	SphereComponent->OnComponentBeginOverlap.AddDynamic(this, &ALightKey::OnSphereOverlap);
 
 	TargetDoor = nullptr;
+	bPickedUp = false;
 
 }
 
@@ -47,6 +50,10 @@ void ALightKey::BeginPlay()
 {
 	Super::BeginPlay();
 	
+}
+void ALightKey::EndPlay(const EEndPlayReason::Type EndPlayReason) {
+	UnbindSequenceEvents();
+	Super::EndPlay(EndPlayReason);
 }
 void ALightKey::OnConstruction(const FTransform& Transform) {
 	Super::OnConstruction(Transform);
@@ -65,14 +72,78 @@ void ALightKey::OnSphereOverlap(
 	bool bFromSweep,
 	const FHitResult& SweepResult
 ) {
-	ACharacter* PlayerCharacter = Cast<ACharacter>(OtherActor)
-		;
-	if (PlayerCharacter) {
-		if (TargetDoor) {
-			TargetDoor->StartSlideUp();
-		}
-		Destroy();
+	ACharacter* PlayerCharacter = Cast<ACharacter>(OtherActor);
+	if (!PlayerCharacter || bPickedUp) {
+		return;
 	}
+	bPickedUp = true;
+
+	SetActorHiddenInGame(true);
+	SetActorEnableCollision(false);
+
+	if (TryStartDoorFocus(PlayerCharacter)) {
+		return;
+	}
+
+	if (TargetDoor) {
+		TargetDoor->StartSlideUp();
+	}
+	Destroy();
+}
+
+bool ALightKey::TryStartDoorFocus(ACharacter* PlayerCharacter) {
+	if (!TargetDoor) {
+		return false;
+	}
+
+	APlayerController* PlayerController = Cast<APlayerController>(PlayerCharacter->GetController());
+	ATCAFPPuzzleGameCameraManager* CameraManager = PlayerController
+		? Cast<ATCAFPPuzzleGameCameraManager>(PlayerController->PlayerCameraManager)
+		: nullptr;
+
+	if (!CameraManager || !CameraManager->StartFocus(TargetDoor)) {
+		return false;
+	}
+
+	FocusCameraManager = CameraManager;
+	CameraManager->OnFocusReachedTarget.AddDynamic(this, &ALightKey::HandleFocusReachedTarget);
+	CameraManager->OnFocusReturned.AddDynamic(this, &ALightKey::HandleFocusReturned);
+	TargetDoor->OnDoorOpened.AddDynamic(this, &ALightKey::HandleDoorOpened);
+	return true;
+}
+
+void ALightKey::UnbindSequenceEvents() {
+	if (ATCAFPPuzzleGameCameraManager* CameraManager = FocusCameraManager.Get()) {
+		CameraManager->OnFocusReachedTarget.RemoveAll(this);
+		CameraManager->OnFocusReturned.RemoveAll(this);
+	}
+	FocusCameraManager.Reset();
+
+	if (TargetDoor) {
+		TargetDoor->OnDoorOpened.RemoveAll(this);
+	}
+}
+
+void ALightKey::HandleFocusReachedTarget() {
+	if (TargetDoor && !TargetDoor->IsOpen()) {
+		TargetDoor->StartSlideUp();
+		return;
+	}
+
+	if (ATCAFPPuzzleGameCameraManager* CameraManager = FocusCameraManager.Get()) {
+		CameraManager->ReleaseFocus();
+	}
+}
+
+void ALightKey::HandleDoorOpened(ADoor1* Door) {
+	if (ATCAFPPuzzleGameCameraManager* CameraManager = FocusCameraManager.Get()) {
+		CameraManager->ReleaseFocus();
+	}
+}
+
+void ALightKey::HandleFocusReturned() {
+	UnbindSequenceEvents();
+	Destroy();
 }
 
 void ALightKey::Tick(float DeltaTime)

@@ -4,7 +4,9 @@
 #include "GameFramework/Actor.h"
 #include "LightKey.generated.h"
 
+class ACharacter;
 class ADoor1;
+class ATCAFPPuzzleGameCameraManager;
 class USphereComponent;
 class UPointLightComponent;
 class UStaticMeshComponent;
@@ -19,6 +21,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void OnConstruction(const FTransform& Transform) override;
 	UFUNCTION()
 	void OnSphereOverlap(
@@ -40,6 +43,21 @@ private:
 	UPointLightComponent* PointLightComponent;
 	UPROPERTY(VisibleAnyWhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
 	UStaticMeshComponent* KeyMeshComponent;
+
+	TWeakObjectPtr<ATCAFPPuzzleGameCameraManager> FocusCameraManager;
+	bool bPickedUp;
+
+	bool TryStartDoorFocus(ACharacter* PlayerCharacter);
+	void UnbindSequenceEvents();
+
+	UFUNCTION()
+	void HandleFocusReachedTarget();
+
+	UFUNCTION()
+	void HandleDoorOpened(ADoor1* Door);
+
+	UFUNCTION()
+	void HandleFocusReturned();
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LightKey|Settings", meta = (DisplayName = "Light Color"))
 	FLinearColor KeyLightColor;
