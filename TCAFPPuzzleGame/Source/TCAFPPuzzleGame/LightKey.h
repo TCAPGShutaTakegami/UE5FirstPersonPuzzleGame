@@ -36,6 +36,12 @@ protected:
 public:	
 	virtual void Tick(float DeltaTime) override;
 
+	UFUNCTION(BlueprintCallable, Category = "LightKey")
+	void ResetKey(FLinearColor NewLightColor);
+
+	UFUNCTION(BlueprintPure, Category = "LightKey")
+	bool IsPickedUp() const { return bPickedUp; }
+
 private:
 	UPROPERTY(VisibleAnyWhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
 	USphereComponent* SphereComponent;

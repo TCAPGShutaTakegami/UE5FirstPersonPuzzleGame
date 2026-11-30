@@ -18,6 +18,7 @@ ADoor1::ADoor1()
 	SlideHeight = 300.f;
 	SlideDuration = 1.5f;
 	bIsSliding = false;
+	bIsClosing = false;
 	bIsOpen = false;
 	SlideElapsed = 0.f;
 }
@@ -44,6 +45,7 @@ void ADoor1::StartSlideUp() {
 		return;
 	}
 	bIsSliding = true;
+	bIsClosing = false;
 
 	if (SlideCurve) {
 		SlideTimeline.PlayFromStart();
@@ -52,7 +54,34 @@ void ADoor1::StartSlideUp() {
 		SlideElapsed = 0.f;
 	}
 }
+void ADoor1::StartSlideDown() {
+	if (bIsSliding || !bIsOpen) {
+		return;
+	}
+	bIsSliding = true;
+	bIsClosing = true;
+
+	if (SlideCurve) {
+		SlideTimeline.ReverseFromEnd();
+	}
+	else {
+		SlideElapsed = SlideDuration;
+	}
+}
+void ADoor1::OnSwitchActivated_Implementation() {
+	StartSlideUp();
+}
 void ADoor1::TickFallbackSlide(float DeltaTime) {
+	if (bIsClosing) {
+		SlideElapsed = FMath::Max(SlideElapsed - DeltaTime, 0.f);
+		const float Alpha = SlideElapsed / SlideDuration;
+		UpdateSlideProgress(FMath::InterpEaseInOut(0.f, 1.f, Alpha, 2.f));
+		if (Alpha <= 0.f) {
+			OnSlideFinished();
+		}
+		return;
+	}
+
 	SlideElapsed = FMath::Min(SlideElapsed + DeltaTime, SlideDuration);
 	const float Alpha = SlideElapsed / SlideDuration;
 	UpdateSlideProgress(FMath::InterpEaseInOut(0.f, 1.f, Alpha, 2.f));
@@ -69,6 +98,14 @@ void ADoor1::UpdateSlideProgress(float value) {
 }
 void ADoor1::OnSlideFinished() {
 	bIsSliding = false;
+	if (bIsClosing) {
+		bIsClosing = false;
+		bIsOpen = false;
+		SetActorLocation(InitialLocation);
+		OnDoorClosed.Broadcast(this);
+		return;
+	}
+
 	bIsOpen = true;
 	OnDoorOpened.Broadcast(this);
 }

@@ -88,7 +88,6 @@ void ALightKey::OnSphereOverlap(
 	if (TargetDoor) {
 		TargetDoor->StartSlideUp();
 	}
-	Destroy();
 }
 
 bool ALightKey::TryStartDoorFocus(ACharacter* PlayerCharacter) {
@@ -143,7 +142,20 @@ void ALightKey::HandleDoorOpened(ADoor1* Door) {
 
 void ALightKey::HandleFocusReturned() {
 	UnbindSequenceEvents();
-	Destroy();
+}
+
+void ALightKey::ResetKey(FLinearColor NewLightColor) {
+	UnbindSequenceEvents();
+
+	KeyLightColor = NewLightColor;
+	if (PointLightComponent) {
+		PointLightComponent->SetLightColor(KeyLightColor);
+		PointLightComponent->SetIntensity(KeyLightIntensity);
+	}
+
+	bPickedUp = false;
+	SetActorHiddenInGame(false);
+	SetActorEnableCollision(true);
 }
 
 void ALightKey::Tick(float DeltaTime)
