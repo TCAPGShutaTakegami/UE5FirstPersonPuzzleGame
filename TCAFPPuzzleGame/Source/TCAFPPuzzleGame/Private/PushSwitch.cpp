@@ -7,14 +7,11 @@
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
-namespace
+static APlayerController* GetPushSwitchLocalPlayerController(AActor* Actor)
 {
-	APlayerController* GetLocalPlayerController(AActor* Actor)
-	{
-		const APawn* Pawn = Cast<APawn>(Actor);
-		APlayerController* PlayerController = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
-		return (PlayerController && PlayerController->IsLocalController()) ? PlayerController : nullptr;
-	}
+	const APawn* Pawn = Cast<APawn>(Actor);
+	APlayerController* PlayerController = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
+	return (PlayerController && PlayerController->IsLocalController()) ? PlayerController : nullptr;
 }
 
 APushSwitch::APushSwitch()
@@ -111,7 +108,7 @@ UPrimitiveComponent* APushSwitch::FindColorMesh() const
 
 void APushSwitch::OnInteractRangeBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	APlayerController* PlayerController = GetLocalPlayerController(OtherActor);
+	APlayerController* PlayerController = GetPushSwitchLocalPlayerController(OtherActor);
 	if (!PlayerController) {
 		return;
 	}
@@ -123,7 +120,7 @@ void APushSwitch::OnInteractRangeBeginOverlap(UPrimitiveComponent* OverlappedCom
 
 void APushSwitch::OnInteractRangeEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
 {
-	if (!GetLocalPlayerController(OtherActor)) {
+	if (!GetPushSwitchLocalPlayerController(OtherActor)) {
 		return;
 	}
 

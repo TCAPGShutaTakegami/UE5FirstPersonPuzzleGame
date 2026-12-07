@@ -10,14 +10,11 @@
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
-namespace
+static APlayerController* GetPickupCubeLocalPlayerController(AActor* Actor)
 {
-	APlayerController* GetLocalPlayerController(AActor* Actor)
-	{
-		const APawn* Pawn = Cast<APawn>(Actor);
-		APlayerController* PlayerController = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
-		return (PlayerController && PlayerController->IsLocalController()) ? PlayerController : nullptr;
-	}
+	const APawn* Pawn = Cast<APawn>(Actor);
+	APlayerController* PlayerController = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
+	return (PlayerController && PlayerController->IsLocalController()) ? PlayerController : nullptr;
 }
 
 APickupCube::APickupCube()
@@ -208,7 +205,7 @@ void APickupCube::OnInteractRangeBeginOverlap(UPrimitiveComponent* OverlappedCom
 		return;
 	}
 
-	APlayerController* PlayerController = GetLocalPlayerController(OtherActor);
+	APlayerController* PlayerController = GetPickupCubeLocalPlayerController(OtherActor);
 	if (!PlayerController) {
 		return;
 	}
@@ -220,7 +217,7 @@ void APickupCube::OnInteractRangeBeginOverlap(UPrimitiveComponent* OverlappedCom
 
 void APickupCube::OnInteractRangeEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
 {
-	if (!GetLocalPlayerController(OtherActor)) {
+	if (!GetPickupCubeLocalPlayerController(OtherActor)) {
 		return;
 	}
 
@@ -238,7 +235,7 @@ void APickupCube::RefreshOverlapCandidate()
 	TArray<AActor*> OverlappingActors;
 	InteractRange->GetOverlappingActors(OverlappingActors, APawn::StaticClass());
 	for (AActor* Actor : OverlappingActors) {
-		if (APlayerController* PlayerController = GetLocalPlayerController(Actor)) {
+		if (APlayerController* PlayerController = GetPickupCubeLocalPlayerController(Actor)) {
 			if (UPickupCubeInteractionSubsystem* InteractionSubsystem = GetWorld()->GetSubsystem<UPickupCubeInteractionSubsystem>()) {
 				InteractionSubsystem->AddCandidate(this, PlayerController);
 			}
