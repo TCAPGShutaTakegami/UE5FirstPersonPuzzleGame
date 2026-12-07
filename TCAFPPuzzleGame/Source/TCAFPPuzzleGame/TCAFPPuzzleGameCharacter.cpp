@@ -95,6 +95,11 @@ void ATCAFPPuzzleGameCharacter::DoAim(float Yaw, float Pitch)
 		AddControllerYawInput(Yaw);
 		AddControllerPitchInput(Pitch);
 	}
+
+	if (FMath::Abs(Yaw) + FMath::Abs(Pitch) > 0.05f && GetWorld()) {
+		RecentLookInput = FVector2D(Yaw, Pitch);
+		LastLookInputTime = GetWorld()->GetTimeSeconds();
+	}
 }
 
 void ATCAFPPuzzleGameCharacter::DoMove(float Right, float Forward)
@@ -105,16 +110,44 @@ void ATCAFPPuzzleGameCharacter::DoMove(float Right, float Forward)
 		AddMovementInput(GetActorRightVector(), Right);
 		AddMovementInput(GetActorForwardVector(), Forward);
 	}
+
+	if (FMath::Abs(Right) + FMath::Abs(Forward) > 0.1f && GetWorld()) {
+		RecentMoveInput = FVector2D(Right, Forward);
+		LastMoveInputTime = GetWorld()->GetTimeSeconds();
+	}
 }
 
 void ATCAFPPuzzleGameCharacter::DoJumpStart()
 {
 	// pass Jump to the character
 	Jump();
+	if (GetWorld()) {
+		LastJumpInputTime = GetWorld()->GetTimeSeconds();
+	}
 }
 
 void ATCAFPPuzzleGameCharacter::DoJumpEnd()
 {
 	// pass StopJumping to the character
 	StopJumping();
+}
+
+bool ATCAFPPuzzleGameCharacter::WasInputWithin(double InputTime, float WithinSeconds) const
+{
+	return InputTime >= 0.0 && GetWorld() && (GetWorld()->GetTimeSeconds() - InputTime) <= WithinSeconds;
+}
+
+bool ATCAFPPuzzleGameCharacter::HasRecentLookInput(float WithinSeconds) const
+{
+	return WasInputWithin(LastLookInputTime, WithinSeconds);
+}
+
+bool ATCAFPPuzzleGameCharacter::HasRecentMoveInput(float WithinSeconds) const
+{
+	return WasInputWithin(LastMoveInputTime, WithinSeconds);
+}
+
+bool ATCAFPPuzzleGameCharacter::HasRecentJumpInput(float WithinSeconds) const
+{
+	return WasInputWithin(LastJumpInputTime, WithinSeconds);
 }

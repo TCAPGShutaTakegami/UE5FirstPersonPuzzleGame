@@ -90,5 +90,19 @@ public:
 	/** Returns first person camera component **/
 	UCameraComponent* GetFirstPersonCameraComponent() const { return FirstPersonCameraComponent; }
 
+	bool HasRecentLookInput(float WithinSeconds) const;
+	bool HasRecentMoveInput(float WithinSeconds) const;
+	FVector2D GetRecentLookInput() const { return RecentLookInput; }
+	FVector2D GetRecentMoveInput() const { return RecentMoveInput; }
+	bool HasRecentJumpInput(float WithinSeconds) const;
+
+private:
+	bool WasInputWithin(double InputTime, float WithinSeconds) const;
+
+	FVector2D RecentLookInput = FVector2D::ZeroVector;
+	FVector2D RecentMoveInput = FVector2D::ZeroVector;
+	double LastLookInputTime = -1.0;
+	double LastMoveInputTime = -1.0;
+	double LastJumpInputTime = -1.0;
 };
 
